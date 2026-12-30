@@ -3,8 +3,6 @@
 École Supérieure des Sciences et de la Technologie de Hammam Sousse, 3ème année LI, 2026-2027
 Projet : SOA et Services Web
 
-Équipe : **à compléter**
-
 ## 1. Sujet et fonctionnalités
 
 Le sujet choisi est « Assurance et sinistres : déclaration d'un sinistre, expertise, indemnisation ». L'assurance possède un ancien système de paiement SOAP, dont le contrat ne change plus. Le reste de l'application est découpé en microservices.
@@ -161,13 +159,3 @@ Limite connue : si la banque recevait l'ordre de virement après que la saga l'a
 | Essais manuels | Service arrêté (500), serveur coupé pendant un paiement, RabbitMQ arrêté, lancements simultanés |
 
 Le README explique comment provoquer chaque panne.
-
-## 7. Répartition du travail
-
-**À compléter avec les noms.** Proposition :
-
-| Membre | Services | Autres éléments |
-| --- | --- | --- |
-| … | client-service, contrat-service | JWT, réservations |
-| … | sinistre-service, expertise-service | Saga, diagramme de séquence |
-| … | indemnisation-service, notification-service | WSDL, Docker, Postman |
