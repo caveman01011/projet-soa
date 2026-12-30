@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Contrat du système de paiement hérité. Il est figé : on ne le modifie plus. -->
+<wsdl:definitions name="IndemnisationService"
+    targetNamespace="http://banque.assurance.tn/indemnisation/v1"
+    xmlns:tns="http://banque.assurance.tn/indemnisation/v1"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <wsdl:types>
+    <xs:schema targetNamespace="http://banque.assurance.tn/indemnisation/v1" elementFormDefault="qualified">
+
+      <xs:simpleType name="Reference">
+        <xs:restriction base="xs:string">
+          <xs:minLength value="1"/>
+          <xs:maxLength value="50"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="Montant">
+        <xs:restriction base="xs:decimal">
+          <xs:minExclusive value="0"/>
+          <xs:fractionDigits value="3"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="StatutVirement">
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="EXECUTE"/>
+          <xs:enumeration value="ANNULE"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:complexType name="DetailErreur">
+        <xs:sequence>
+          <xs:element name="code" type="xs:string"/>
+          <xs:element name="message" type="xs:string"/>
+        </xs:sequence>
+      </xs:complexType>
+
+      <xs:element name="ordonnerVirement">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="reference" type="tns:Reference"/>
+            <xs:element name="rib" type="xs:string"/>
+            <xs:element name="montant" type="tns:Montant"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="ordonnerVirementResponse">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="statut" type="tns:StatutVirement"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="annulerVirement">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="reference" type="tns:Reference"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="annulerVirementResponse">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="statut" type="tns:StatutVirement"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="consulterStatut">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="reference" type="tns:Reference"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="consulterStatutResponse">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="statut" type="tns:StatutVirement"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="genererQuittance">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="reference" type="tns:Reference"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="genererQuittanceResponse">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="numero" type="xs:string"/>
+            <xs:element name="date" type="xs:date"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="BeneficiaireInvalide" type="tns:DetailErreur"/>
+      <xs:element name="FondsInsuffisants" type="tns:DetailErreur"/>
+      <xs:element name="VirementInconnu" type="tns:DetailErreur"/>
+    </xs:schema>
+  </wsdl:types>
+
+  <wsdl:message name="ordonnerVirement"><wsdl:part name="parameters" element="tns:ordonnerVirement"/></wsdl:message>
+  <wsdl:message name="ordonnerVirementResponse"><wsdl:part name="parameters" element="tns:ordonnerVirementResponse"/></wsdl:message>
+  <wsdl:message name="annulerVirement"><wsdl:part name="parameters" element="tns:annulerVirement"/></wsdl:message>
+  <wsdl:message name="annulerVirementResponse"><wsdl:part name="parameters" element="tns:annulerVirementResponse"/></wsdl:message>
+  <wsdl:message name="consulterStatut"><wsdl:part name="parameters" element="tns:consulterStatut"/></wsdl:message>
+  <wsdl:message name="consulterStatutResponse"><wsdl:part name="parameters" element="tns:consulterStatutResponse"/></wsdl:message>
+  <wsdl:message name="genererQuittance"><wsdl:part name="parameters" element="tns:genererQuittance"/></wsdl:message>
+  <wsdl:message name="genererQuittanceResponse"><wsdl:part name="parameters" element="tns:genererQuittanceResponse"/></wsdl:message>
+  <wsdl:message name="BeneficiaireInvalideFault"><wsdl:part name="fault" element="tns:BeneficiaireInvalide"/></wsdl:message>
+  <wsdl:message name="FondsInsuffisantsFault"><wsdl:part name="fault" element="tns:FondsInsuffisants"/></wsdl:message>
+  <wsdl:message name="VirementInconnuFault"><wsdl:part name="fault" element="tns:VirementInconnu"/></wsdl:message>
+
+  <wsdl:portType name="IndemnisationPortType">
+    <wsdl:operation name="ordonnerVirement">
+      <wsdl:input message="tns:ordonnerVirement"/>
+      <wsdl:output message="tns:ordonnerVirementResponse"/>
+      <wsdl:fault name="BeneficiaireInvalideFault" message="tns:BeneficiaireInvalideFault"/>
+      <wsdl:fault name="FondsInsuffisantsFault" message="tns:FondsInsuffisantsFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="annulerVirement">
+      <wsdl:input message="tns:annulerVirement"/>
+      <wsdl:output message="tns:annulerVirementResponse"/>
+      <wsdl:fault name="VirementInconnuFault" message="tns:VirementInconnuFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="consulterStatut">
+      <wsdl:input message="tns:consulterStatut"/>
+      <wsdl:output message="tns:consulterStatutResponse"/>
+      <wsdl:fault name="VirementInconnuFault" message="tns:VirementInconnuFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="genererQuittance">
+      <wsdl:input message="tns:genererQuittance"/>
+      <wsdl:output message="tns:genererQuittanceResponse"/>
+      <wsdl:fault name="VirementInconnuFault" message="tns:VirementInconnuFault"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <wsdl:binding name="IndemnisationSoapBinding" type="tns:IndemnisationPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="ordonnerVirement">
+      <soap:operation soapAction=""/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="BeneficiaireInvalideFault"><soap:fault name="BeneficiaireInvalideFault" use="literal"/></wsdl:fault>
+      <wsdl:fault name="FondsInsuffisantsFault"><soap:fault name="FondsInsuffisantsFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="annulerVirement">
+      <soap:operation soapAction=""/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="VirementInconnuFault"><soap:fault name="VirementInconnuFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="consulterStatut">
+      <soap:operation soapAction=""/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="VirementInconnuFault"><soap:fault name="VirementInconnuFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="genererQuittance">
+      <soap:operation soapAction=""/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="VirementInconnuFault"><soap:fault name="VirementInconnuFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <wsdl:service name="IndemnisationService">
+    <wsdl:port name="IndemnisationPort" binding="tns:IndemnisationSoapBinding">
+      <soap:address location="http://localhost:8085/indemnisation"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

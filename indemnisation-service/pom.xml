@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>tn.assurance</groupId>
+    <artifactId>assurance-parent</artifactId>
+    <version>1.0.0</version>
+  </parent>
+  <artifactId>indemnisation-service</artifactId>
+  <packaging>war</packaging>
+
+  <build>
+    <plugins>
+      <!-- Le WSDL est écrit à la main ; les classes Java en sont générées. -->
+      <plugin>
+        <groupId>com.sun.xml.ws</groupId>
+        <artifactId>jaxws-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>wsimport</goal>
+            </goals>
+            <configuration>
+              <wsdlDirectory>${project.basedir}/src/main/webapp/WEB-INF/wsdl</wsdlDirectory>
+              <wsdlFiles>
+                <wsdlFile>indemnisation.wsdl</wsdlFile>
+              </wsdlFiles>
+              <wsdlLocation>WEB-INF/wsdl/indemnisation.wsdl</wsdlLocation>
+              <packageName>tn.assurance.indemnisation.contrat</packageName>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

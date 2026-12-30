@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>tn.assurance</groupId>
+    <artifactId>assurance-parent</artifactId>
+    <version>1.0.0</version>
+  </parent>
+  <artifactId>expertise-service</artifactId>
+  <packaging>war</packaging>
+
+  <dependencies>
+    <dependency>
+      <groupId>tn.assurance</groupId>
+      <artifactId>commun</artifactId>
+    </dependency>
+  </dependencies>
+</project>

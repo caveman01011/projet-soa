@@ -1,0 +1,3915 @@
+{
+  "info": {
+    "name": "Assurance et sinistres",
+    "description": "À exécuter dans l'ordre, dossier par dossier ou en entier avec « Run collection ». Chaque exécution crée son propre assuré.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "soapUrl",
+      "value": "http://localhost:8085/indemnisation"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Comptes et sécurité",
+      "description": "",
+      "item": [
+        {
+          "name": "Connexion gestionnaire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set('gestionnaire', r.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"gestionnaire@assurance.tn\",\n  \"motDePasse\": \"Gestion123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Connexion expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set('expert', r.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"expert@assurance.tn\",\n  \"motDePasse\": \"Expert123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inscription d'un assuré",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Rôle ASSURE\", () => pm.expect(r.role).to.eql(\"ASSURE\"));",
+                  "pm.test('Aucun mot de passe dans la réponse', () => pm.expect(pm.response.text().toLowerCase()).to.not.include('motdepasse'));",
+                  "pm.collectionVariables.set('clientId', r.id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Un nouvel email et des dates à jour à chaque exécution",
+                  "const jour = d => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };",
+                  "pm.collectionVariables.set('email', `sami.${Date.now()}@mail.tn`);",
+                  "pm.collectionVariables.set('hier', jour(-2));",
+                  "pm.collectionVariables.set('debut', jour(-180));",
+                  "pm.collectionVariables.set('fin', jour(180));",
+                  "pm.collectionVariables.set('futur', jour(10));",
+                  "pm.collectionVariables.set('refSoap', `TEST-${Date.now()}`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Sami Ben Ali\",\n  \"email\": \"{{email}}\",\n  \"motDePasse\": \"Motdepasse1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Connexion assuré",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set('assure', r.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"motDePasse\": \"Motdepasse1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inscription avec un email déjà pris : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 409', () => pm.response.to.have.status(409));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur EMAIL_DEJA_UTILISE\", () => pm.expect(r.code).to.eql(\"EMAIL_DEJA_UTILISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Sami\",\n  \"email\": \"{{email}}\",\n  \"motDePasse\": \"Motdepasse1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inscription invalide : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 400', () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur DONNEES_INVALIDES\", () => pm.expect(r.code).to.eql(\"DONNEES_INVALIDES\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"\",\n  \"email\": \"pas-un-email\",\n  \"motDePasse\": \"court\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mauvais mot de passe : 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 401', () => pm.response.to.have.status(401));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur IDENTIFIANTS_INCORRECTS\", () => pm.expect(r.code).to.eql(\"IDENTIFIANTS_INCORRECTS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"motDePasse\": \"faux\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sans jeton : 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 401', () => pm.response.to.have.status(401));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur NON_AUTHENTIFIE\", () => pm.expect(r.code).to.eql(\"NON_AUTHENTIFIE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/contrats"
+          }
+        },
+        {
+          "name": "Mauvais rôle : 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 403', () => pm.response.to.have.status(403));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur ACCES_INTERDIT\", () => pm.expect(r.code).to.eql(\"ACCES_INTERDIT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients"
+          }
+        },
+        {
+          "name": "Lire son compte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Bon nom\", () => pm.expect(r.nom).to.eql(\"Sami Ben Ali\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientId}}"
+          }
+        },
+        {
+          "name": "Lire le compte d'un autre : 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 403', () => pm.response.to.have.status(403));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur ACCES_INTERDIT\", () => pm.expect(r.code).to.eql(\"ACCES_INTERDIT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/1"
+          }
+        },
+        {
+          "name": "Modifier son compte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Nom modifié\", () => pm.expect(r.nom).to.eql(\"Sami B. Ali\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Sami B. Ali\",\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Client inconnu : 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 404', () => pm.response.to.have.status(404));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur CLIENT_INTROUVABLE\", () => pm.expect(r.code).to.eql(\"CLIENT_INTROUVABLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/999999"
+          }
+        },
+        {
+          "name": "Créer un compte (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set('tmpId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Compte temporaire\",\n  \"email\": \"tmp.{{email}}\",\n  \"motDePasse\": \"Motdepasse1\",\n  \"role\": \"EXPERT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Supprimer un compte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{tmpId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Contrats",
+      "description": "",
+      "item": [
+        {
+          "name": "Créer un contrat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut ACTIF\", () => pm.expect(r.statut).to.eql(\"ACTIF\"));",
+                  "pm.collectionVariables.set('contratId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": {{clientId}},\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"garanties\": [\n    {\n      \"type\": \"ACCIDENT\",\n      \"plafond\": 50000,\n      \"franchise\": 300\n    },\n    {\n      \"type\": \"INCENDIE\",\n      \"plafond\": 3500,\n      \"franchise\": 300\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lire le contrat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Deux garanties\", () => pm.expect(r.garanties.length).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/{{contratId}}"
+          }
+        },
+        {
+          "name": "Lister les contrats d'un client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Un contrat\", () => pm.expect(r.length).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats?clientId={{clientId}}"
+          }
+        },
+        {
+          "name": "Modifier le contrat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Plafond modifié\", () => pm.expect(r.garanties.find(g => g.type === 'ACCIDENT').plafond).to.eql(60000));",
+                  "pm.test(\"Incendie conservé\", () => pm.expect(r.garanties.length).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/{{contratId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": {{clientId}},\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"garanties\": [\n    {\n      \"type\": \"ACCIDENT\",\n      \"plafond\": 60000,\n      \"franchise\": 300\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Contrat sans garantie : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 400', () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur DONNEES_INVALIDES\", () => pm.expect(r.code).to.eql(\"DONNEES_INVALIDES\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": {{clientId}},\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"garanties\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dates inversées : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 400', () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur DATES_INVALIDES\", () => pm.expect(r.code).to.eql(\"DATES_INVALIDES\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": {{clientId}},\n  \"dateDebut\": \"{{fin}}\",\n  \"dateFin\": \"{{debut}}\",\n  \"garanties\": [\n    {\n      \"type\": \"ACCIDENT\",\n      \"plafond\": 50000,\n      \"franchise\": 300\n    },\n    {\n      \"type\": \"INCENDIE\",\n      \"plafond\": 3500,\n      \"franchise\": 300\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "JSON illisible : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 400', () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur JSON_INVALIDE\", () => pm.expect(r.code).to.eql(\"JSON_INVALIDE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats",
+            "body": {
+              "mode": "raw",
+              "raw": "{ pas du json",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Contrat inconnu : 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 404', () => pm.response.to.have.status(404));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur CONTRAT_INTROUVABLE\", () => pm.expect(r.code).to.eql(\"CONTRAT_INTROUVABLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/999999"
+          }
+        },
+        {
+          "name": "Réserver le plafond à la main : 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 403', () => pm.response.to.have.status(403));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur ACCES_INTERDIT\", () => pm.expect(r.code).to.eql(\"ACCES_INTERDIT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/{{contratId}}/reservations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference\": \"X\",\n  \"type\": \"ACCIDENT\",\n  \"montant\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Créer un contrat à supprimer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set('tmpId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": {{clientId}},\n  \"dateDebut\": \"{{debut}}\",\n  \"dateFin\": \"{{fin}}\",\n  \"garanties\": [\n    {\n      \"type\": \"ACCIDENT\",\n      \"plafond\": 50000,\n      \"franchise\": 300\n    },\n    {\n      \"type\": \"INCENDIE\",\n      \"plafond\": 3500,\n      \"franchise\": 300\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Supprimer un contrat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/{{tmpId}}"
+          }
+        },
+        {
+          "name": "Le contrat supprimé n'existe plus : 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 404', () => pm.response.to.have.status(404));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur CONTRAT_INTROUVABLE\", () => pm.expect(r.code).to.eql(\"CONTRAT_INTROUVABLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/{{tmpId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Déclaration d'un sinistre",
+      "description": "",
+      "item": [
+        {
+          "name": "Lister les experts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set('expertId', r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/experts"
+          }
+        },
+        {
+          "name": "Déclarer un sinistre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Modifier la déclaration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Description modifiée\", () => pm.expect(r.description).to.eql(\"Choc arrière, aile touchée\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Choc arrière, aile touchée\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Indemniser trop tôt : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 409', () => pm.response.to.have.status(409));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur STATUT_INCOMPATIBLE\", () => pm.expect(r.code).to.eql(\"STATUT_INCOMPATIBLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Supprimer la déclaration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}"
+          }
+        },
+        {
+          "name": "Sinistre inconnu : 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 404', () => pm.response.to.have.status(404));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur SINISTRE_INTROUVABLE\", () => pm.expect(r.code).to.eql(\"SINISTRE_INTROUVABLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}"
+          }
+        },
+        {
+          "name": "RIB invalide : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 400', () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur DONNEES_INVALIDES\", () => pm.expect(r.code).to.eql(\"DONNEES_INVALIDES\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Type inconnu : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 400', () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur JSON_INVALIDE\", () => pm.expect(r.code).to.eql(\"JSON_INVALIDE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"TEMPETE\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Date future : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 400', () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur DONNEES_INVALIDES\", () => pm.expect(r.code).to.eql(\"DONNEES_INVALIDES\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{futur}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Contrat inconnu : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 400', () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur CONTRAT_INVALIDE\", () => pm.expect(r.code).to.eql(\"CONTRAT_INVALIDE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": 999999,\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Garantie absente : 201 et REJETE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut REJETE\", () => pm.expect(r.statut).to.eql(\"REJETE\"));",
+                  "pm.test('Raison donnée', () => pm.expect(r.motif).to.include('VOL'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"VOL\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Déclarer un sinistre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"INCENDIE\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Rejeter un sinistre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut REJETE\", () => pm.expect(r.statut).to.eql(\"REJETE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/rejet",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motif\": \"Photos non fournies\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Filtrer par statut",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Deux rejetés au total\", () => pm.expect(r.total).to.eql(2));",
+                  "pm.test(\"Un seul par page\", () => pm.expect(r.contenu.length).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres?statut=REJETE&page=0&taille=1"
+          }
+        },
+        {
+          "name": "Filtre inconnu : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 400', () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur PARAMETRE_INVALIDE\", () => pm.expect(r.code).to.eql(\"PARAMETRE_INVALIDE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres?statut=PERDU"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Indemnisation : cas normal",
+      "description": "",
+      "item": [
+        {
+          "name": "Déclarer un sinistre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Désigner un expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut EN_EXPERTISE\", () => pm.expect(r.statut).to.eql(\"EN_EXPERTISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/expertise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expertId\": {{expertId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Indemniser sans rapport : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 409', () => pm.response.to.have.status(409));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur RAPPORT_MANQUANT\", () => pm.expect(r.code).to.eql(\"RAPPORT_MANQUANT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Trouver la mission (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Une mission assignée\", () => pm.expect(r.length).to.eql(1));",
+                  "pm.collectionVariables.set('missionId', r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions?sinistreId={{sinistreId}}"
+          }
+        },
+        {
+          "name": "Déposer le rapport (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut TERMINEE\", () => pm.expect(r.statut).to.eql(\"TERMINEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions/{{missionId}}/rapport",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montantEstime\": 4200,\n  \"rapport\": \"Pare-chocs et aile arrière à remplacer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lancer l'indemnisation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut INDEMNISE\", () => pm.expect(r.statut).to.eql(\"INDEMNISE\"));",
+                  "pm.test(\"4200 - 300 de franchise = 3900\", () => pm.expect(r.montantIndemnise).to.eql(3900));",
+                  "pm.test(\"Quittance\", () => pm.expect(r.quittanceStatut).to.eql(\"GENEREE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Journal de la saga",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "const fin = {}; r.forEach(e => fin[e.etape] = e.statut);",
+                  "pm.test(\"Étapes attendues\", () => pm.expect(fin).to.eql({\"RESERVER\": \"REUSSIE\", \"VIREMENT\": \"REUSSIE\", \"CONFIRMER\": \"REUSSIE\", \"QUITTANCE\": \"REUSSIE\"}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Vérifier le plafond consommé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"3900 TND consommés sur ACCIDENT\", () => pm.expect(r.garanties.find(g => g.type === 'ACCIDENT').plafondConsomme).to.eql(3900));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/{{contratId}}"
+          }
+        },
+        {
+          "name": "Relancer un sinistre payé : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 409', () => pm.response.to.have.status(409));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Erreur STATUT_INCOMPATIBLE\", () => pm.expect(r.code).to.eql(\"STATUT_INCOMPATIBLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Email simulé reçu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Un seul email\", () => pm.expect(r.length).to.eql(1));",
+                  "pm.test('Bon montant', () => pm.expect(r[0].corps).to.include('3900'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// L'événement passe par RabbitMQ : on lui laisse quelques secondes",
+                  "setTimeout(() => {}, 9000);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Indemnisation : règles de montant",
+      "description": "",
+      "item": [
+        {
+          "name": "Déclarer un incendie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"INCENDIE\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Désigner un expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut EN_EXPERTISE\", () => pm.expect(r.statut).to.eql(\"EN_EXPERTISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/expertise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expertId\": {{expertId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trouver la mission (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Une mission assignée\", () => pm.expect(r.length).to.eql(1));",
+                  "pm.collectionVariables.set('missionId', r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions?sinistreId={{sinistreId}}"
+          }
+        },
+        {
+          "name": "Déposer le rapport (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut TERMINEE\", () => pm.expect(r.statut).to.eql(\"TERMINEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions/{{missionId}}/rapport",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montantEstime\": 4200,\n  \"rapport\": \"Pare-chocs et aile arrière à remplacer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lancer l'indemnisation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut INDEMNISE\", () => pm.expect(r.statut).to.eql(\"INDEMNISE\"));",
+                  "pm.test(\"Limité au plafond de 3500\", () => pm.expect(r.montantIndemnise).to.eql(3500));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Déclarer un deuxième incendie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"INCENDIE\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Désigner un expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut EN_EXPERTISE\", () => pm.expect(r.statut).to.eql(\"EN_EXPERTISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/expertise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expertId\": {{expertId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trouver la mission (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Une mission assignée\", () => pm.expect(r.length).to.eql(1));",
+                  "pm.collectionVariables.set('missionId', r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions?sinistreId={{sinistreId}}"
+          }
+        },
+        {
+          "name": "Déposer le rapport (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut TERMINEE\", () => pm.expect(r.statut).to.eql(\"TERMINEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions/{{missionId}}/rapport",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montantEstime\": 5000,\n  \"rapport\": \"Pare-chocs et aile arrière à remplacer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Plafond épuisé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut INDEMNISATION_ECHOUEE\", () => pm.expect(r.statut).to.eql(\"INDEMNISATION_ECHOUEE\"));",
+                  "pm.test('Plafond épuisé', () => pm.expect(r.motif).to.include('épuisé'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Déclarer un sinistre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Désigner un expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut EN_EXPERTISE\", () => pm.expect(r.statut).to.eql(\"EN_EXPERTISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/expertise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expertId\": {{expertId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trouver la mission (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Une mission assignée\", () => pm.expect(r.length).to.eql(1));",
+                  "pm.collectionVariables.set('missionId', r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions?sinistreId={{sinistreId}}"
+          }
+        },
+        {
+          "name": "Déposer le rapport (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut TERMINEE\", () => pm.expect(r.statut).to.eql(\"TERMINEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions/{{missionId}}/rapport",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montantEstime\": 200,\n  \"rapport\": \"Pare-chocs et aile arrière à remplacer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dégâts sous la franchise : REJETE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut REJETE\", () => pm.expect(r.statut).to.eql(\"REJETE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Indemnisation : pannes et compensations",
+      "description": "",
+      "item": [
+        {
+          "name": "Activer la panne de réservation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Réglage enregistré\", () => pm.expect([r.echecReserver, r.echecConfirmer]).to.eql([true, false]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/simulation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"echecReserver\": true,\n  \"echecConfirmer\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Déclarer un sinistre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Désigner un expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut EN_EXPERTISE\", () => pm.expect(r.statut).to.eql(\"EN_EXPERTISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/expertise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expertId\": {{expertId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trouver la mission (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Une mission assignée\", () => pm.expect(r.length).to.eql(1));",
+                  "pm.collectionVariables.set('missionId', r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions?sinistreId={{sinistreId}}"
+          }
+        },
+        {
+          "name": "Déposer le rapport (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut TERMINEE\", () => pm.expect(r.statut).to.eql(\"TERMINEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions/{{missionId}}/rapport",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montantEstime\": 1300,\n  \"rapport\": \"Pare-chocs et aile arrière à remplacer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Étape 1 en panne",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut INDEMNISATION_ECHOUEE\", () => pm.expect(r.statut).to.eql(\"INDEMNISATION_ECHOUEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Journal de la saga",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "const fin = {}; r.forEach(e => fin[e.etape] = e.statut);",
+                  "pm.test(\"Étapes attendues\", () => pm.expect(fin).to.eql({\"RESERVER\": \"ECHOUEE\", \"LIBERER\": \"REUSSIE\"}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Couper les pannes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Réglage enregistré\", () => pm.expect([r.echecReserver, r.echecConfirmer]).to.eql([false, false]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/simulation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"echecReserver\": false,\n  \"echecConfirmer\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Relance après réparation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut INDEMNISE\", () => pm.expect(r.statut).to.eql(\"INDEMNISE\"));",
+                  "pm.test(\"1000 TND\", () => pm.expect(r.montantIndemnise).to.eql(1000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Vérifier le plafond consommé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"4900 TND consommés sur ACCIDENT\", () => pm.expect(r.garanties.find(g => g.type === 'ACCIDENT').plafondConsomme).to.eql(4900));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/{{contratId}}"
+          }
+        },
+        {
+          "name": "Déclarer avec un RIB refusé (000...)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"00012345678901234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Désigner un expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut EN_EXPERTISE\", () => pm.expect(r.statut).to.eql(\"EN_EXPERTISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/expertise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expertId\": {{expertId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trouver la mission (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Une mission assignée\", () => pm.expect(r.length).to.eql(1));",
+                  "pm.collectionVariables.set('missionId', r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions?sinistreId={{sinistreId}}"
+          }
+        },
+        {
+          "name": "Déposer le rapport (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut TERMINEE\", () => pm.expect(r.statut).to.eql(\"TERMINEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions/{{missionId}}/rapport",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montantEstime\": 1300,\n  \"rapport\": \"Pare-chocs et aile arrière à remplacer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Étape 2 : virement refusé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut INDEMNISATION_ECHOUEE\", () => pm.expect(r.statut).to.eql(\"INDEMNISATION_ECHOUEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Journal de la saga",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "const fin = {}; r.forEach(e => fin[e.etape] = e.statut);",
+                  "pm.test(\"Étapes attendues\", () => pm.expect(fin).to.eql({\"RESERVER\": \"REUSSIE\", \"VIREMENT\": \"ECHOUEE\", \"LIBERER\": \"REUSSIE\"}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Vérifier le plafond consommé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"4900 TND consommés sur ACCIDENT\", () => pm.expect(r.garanties.find(g => g.type === 'ACCIDENT').plafondConsomme).to.eql(4900));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/{{contratId}}"
+          }
+        },
+        {
+          "name": "Activer la panne de confirmation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Réglage enregistré\", () => pm.expect([r.echecReserver, r.echecConfirmer]).to.eql([false, true]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/simulation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"echecReserver\": false,\n  \"echecConfirmer\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Déclarer un sinistre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"12345678901234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Désigner un expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut EN_EXPERTISE\", () => pm.expect(r.statut).to.eql(\"EN_EXPERTISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/expertise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expertId\": {{expertId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trouver la mission (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Une mission assignée\", () => pm.expect(r.length).to.eql(1));",
+                  "pm.collectionVariables.set('missionId', r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions?sinistreId={{sinistreId}}"
+          }
+        },
+        {
+          "name": "Déposer le rapport (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut TERMINEE\", () => pm.expect(r.statut).to.eql(\"TERMINEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions/{{missionId}}/rapport",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montantEstime\": 1300,\n  \"rapport\": \"Pare-chocs et aile arrière à remplacer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Étape 3 en panne : virement annulé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut INDEMNISATION_ECHOUEE\", () => pm.expect(r.statut).to.eql(\"INDEMNISATION_ECHOUEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Journal de la saga",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "const fin = {}; r.forEach(e => fin[e.etape] = e.statut);",
+                  "pm.test(\"Étapes attendues\", () => pm.expect(fin).to.eql({\"RESERVER\": \"REUSSIE\", \"VIREMENT\": \"REUSSIE\", \"CONFIRMER\": \"ECHOUEE\", \"ANNULER_VIREMENT\": \"REUSSIE\", \"LIBERER\": \"REUSSIE\"}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Vérifier le plafond consommé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"4900 TND consommés sur ACCIDENT\", () => pm.expect(r.garanties.find(g => g.type === 'ACCIDENT').plafondConsomme).to.eql(4900));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/{{contratId}}"
+          }
+        },
+        {
+          "name": "Couper les pannes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Réglage enregistré\", () => pm.expect([r.echecReserver, r.echecConfirmer]).to.eql([false, false]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/simulation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"echecReserver\": false,\n  \"echecConfirmer\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Le virement est bien annulé à la banque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const xml = pm.response.text();",
+                  "pm.test('Réponse contient ANNULE', () => pm.expect(xml).to.include('ANNULE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:v1=\"http://banque.assurance.tn/indemnisation/v1\">\n  <soapenv:Body>\n    <v1:consulterStatut>\n      <v1:reference>SIN-{{sinistreId}}-1</v1:reference>\n    </v1:consulterStatut>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Déclarer avec une quittance en panne (RIB 999...)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"99912345678901234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Désigner un expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut EN_EXPERTISE\", () => pm.expect(r.statut).to.eql(\"EN_EXPERTISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/expertise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expertId\": {{expertId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trouver la mission (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Une mission assignée\", () => pm.expect(r.length).to.eql(1));",
+                  "pm.collectionVariables.set('missionId', r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions?sinistreId={{sinistreId}}"
+          }
+        },
+        {
+          "name": "Déposer le rapport (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut TERMINEE\", () => pm.expect(r.statut).to.eql(\"TERMINEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions/{{missionId}}/rapport",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montantEstime\": 1300,\n  \"rapport\": \"Pare-chocs et aile arrière à remplacer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Étape 4 en panne : payé quand même",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut INDEMNISE\", () => pm.expect(r.statut).to.eql(\"INDEMNISE\"));",
+                  "pm.test(\"Quittance signalée\", () => pm.expect(r.quittanceStatut).to.eql(\"A_TRAITER_MANUELLEMENT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Déclarer avec une banque lente (RIB 888...)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut DECLARE\", () => pm.expect(r.statut).to.eql(\"DECLARE\"));",
+                  "pm.collectionVariables.set('sinistreId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{assure}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contratId\": {{contratId}},\n  \"type\": \"ACCIDENT\",\n  \"dateSurvenance\": \"{{hier}}\",\n  \"description\": \"Choc arrière au feu rouge\",\n  \"ribBeneficiaire\": \"88812345678901234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Désigner un expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut EN_EXPERTISE\", () => pm.expect(r.statut).to.eql(\"EN_EXPERTISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/expertise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expertId\": {{expertId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trouver la mission (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Une mission assignée\", () => pm.expect(r.length).to.eql(1));",
+                  "pm.collectionVariables.set('missionId', r[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions?sinistreId={{sinistreId}}"
+          }
+        },
+        {
+          "name": "Déposer le rapport (expert)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut TERMINEE\", () => pm.expect(r.statut).to.eql(\"TERMINEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expert}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/missions/{{missionId}}/rapport",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montantEstime\": 1300,\n  \"rapport\": \"Pare-chocs et aile arrière à remplacer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Délai dépassé mais virement passé : INDEMNISE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Statut INDEMNISE\", () => pm.expect(r.statut).to.eql(\"INDEMNISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}/indemnisation"
+          }
+        },
+        {
+          "name": "Vérifier le plafond consommé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"6900 TND consommés sur ACCIDENT\", () => pm.expect(r.garanties.find(g => g.type === 'ACCIDENT').plafondConsomme).to.eql(6900));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats/{{contratId}}"
+          }
+        },
+        {
+          "name": "Déclarations rapprochées signalées",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Suspect\", () => pm.expect(r.suspect).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gestionnaire}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sinistres/{{sinistreId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Service SOAP hérité",
+      "description": "",
+      "item": [
+        {
+          "name": "WSDL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const xml = pm.response.text();",
+                  "pm.test('Quatre opérations', () => ['ordonnerVirement','annulerVirement','consulterStatut','genererQuittance'].forEach(o => pm.expect(xml).to.include(o)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{soapUrl}}?wsdl"
+          }
+        },
+        {
+          "name": "Ordonner un virement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const xml = pm.response.text();",
+                  "pm.test('Réponse contient EXECUTE', () => pm.expect(xml).to.include('EXECUTE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:v1=\"http://banque.assurance.tn/indemnisation/v1\">\n  <soapenv:Body>\n    <v1:ordonnerVirement>\n      <v1:reference>{{refSoap}}</v1:reference>\n      <v1:rib>12345678901234567890</v1:rib>\n      <v1:montant>1500.500</v1:montant>\n    </v1:ordonnerVirement>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Même référence : pas de deuxième paiement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const xml = pm.response.text();",
+                  "pm.test('Réponse contient EXECUTE', () => pm.expect(xml).to.include('EXECUTE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:v1=\"http://banque.assurance.tn/indemnisation/v1\">\n  <soapenv:Body>\n    <v1:ordonnerVirement>\n      <v1:reference>{{refSoap}}</v1:reference>\n      <v1:rib>12345678901234567890</v1:rib>\n      <v1:montant>1500.500</v1:montant>\n    </v1:ordonnerVirement>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consulter le statut",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const xml = pm.response.text();",
+                  "pm.test('Réponse contient EXECUTE', () => pm.expect(xml).to.include('EXECUTE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:v1=\"http://banque.assurance.tn/indemnisation/v1\">\n  <soapenv:Body>\n    <v1:consulterStatut>\n      <v1:reference>{{refSoap}}</v1:reference>\n    </v1:consulterStatut>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Générer la quittance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const xml = pm.response.text();",
+                  "pm.test('Réponse contient QUI-', () => pm.expect(xml).to.include('QUI-'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:v1=\"http://banque.assurance.tn/indemnisation/v1\">\n  <soapenv:Body>\n    <v1:genererQuittance>\n      <v1:reference>{{refSoap}}</v1:reference>\n    </v1:genererQuittance>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Annuler le virement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const xml = pm.response.text();",
+                  "pm.test('Réponse contient ANNULE', () => pm.expect(xml).to.include('ANNULE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:v1=\"http://banque.assurance.tn/indemnisation/v1\">\n  <soapenv:Body>\n    <v1:annulerVirement>\n      <v1:reference>{{refSoap}}</v1:reference>\n    </v1:annulerVirement>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "BeneficiaireInvalideFault",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 500', () => pm.response.to.have.status(500));",
+                  "const xml = pm.response.text();",
+                  "pm.test('Réponse contient BENEFICIAIRE_INVALIDE', () => pm.expect(xml).to.include('BENEFICIAIRE_INVALIDE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:v1=\"http://banque.assurance.tn/indemnisation/v1\">\n  <soapenv:Body>\n    <v1:ordonnerVirement>\n      <v1:reference>{{refSoap}}-B</v1:reference>\n      <v1:rib>00012345678901234567</v1:rib>\n      <v1:montant>10</v1:montant>\n    </v1:ordonnerVirement>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FondsInsuffisantsFault",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 500', () => pm.response.to.have.status(500));",
+                  "const xml = pm.response.text();",
+                  "pm.test('Réponse contient FONDS_INSUFFISANTS', () => pm.expect(xml).to.include('FONDS_INSUFFISANTS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:v1=\"http://banque.assurance.tn/indemnisation/v1\">\n  <soapenv:Body>\n    <v1:ordonnerVirement>\n      <v1:reference>{{refSoap}}-F</v1:reference>\n      <v1:rib>12345678901234567890</v1:rib>\n      <v1:montant>200000</v1:montant>\n    </v1:ordonnerVirement>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "VirementInconnuFault",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 500', () => pm.response.to.have.status(500));",
+                  "const xml = pm.response.text();",
+                  "pm.test('Réponse contient VIREMENT_INCONNU', () => pm.expect(xml).to.include('VIREMENT_INCONNU'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:v1=\"http://banque.assurance.tn/indemnisation/v1\">\n  <soapenv:Body>\n    <v1:consulterStatut>\n      <v1:reference>INCONNUE</v1:reference>\n    </v1:consulterStatut>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

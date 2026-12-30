@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.0">
+  <persistence-unit name="contratPU" transaction-type="JTA">
+    <!-- Source de données créée dans WildFly par docker/configurer.cli -->
+    <jta-data-source>java:jboss/datasources/AssuranceDS</jta-data-source>
+    <properties>
+      <property name="hibernate.hbm2ddl.auto" value="update"/>
+    </properties>
+  </persistence-unit>
+</persistence>

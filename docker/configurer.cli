@@ -1,0 +1,9 @@
+# Prépare WildFly sans le démarrer : pilote PostgreSQL et source de données AssuranceDS.
+# Les valeurs ${env.XXX} sont lues au démarrage du conteneur.
+embed-server --server-config=standalone.xml
+module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=jakarta.transaction.api,java.sql,java.naming,java.management,java.security.sasl,java.security.jgss,java.desktop
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql, driver-module-name=org.postgresql, driver-class-name=org.postgresql.Driver)
+data-source add --name=AssuranceDS --jndi-name=java:jboss/datasources/AssuranceDS --driver-name=postgresql --connection-url="jdbc:postgresql://${env.DB_HOST}:5432/${env.DB_NAME}" --user-name="${env.DB_USER}" --password="${env.DB_PASSWORD}" --max-pool-size=15 --validate-on-match=true --valid-connection-checker-class-name=org.jboss.jca.adapters.jdbc.extensions.postgres.PostgreSQLValidConnectionChecker
+# L'adresse publiée dans le WSDL est celle que l'appelant a utilisée
+/subsystem=webservices:write-attribute(name=wsdl-host, value=jbossws.undefined.host)
+stop-embedded-server

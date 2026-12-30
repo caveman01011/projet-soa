@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assurance et sinistres</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Assurance et sinistres</h1>
+    <div id="session" hidden>
+      <span id="qui"></span>
+      <button id="deconnexion" class="discret">Se déconnecter</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="message" role="status" hidden></p>
+
+    <section id="connexion">
+      <h2>Connexion</h2>
+      <form id="form-connexion">
+        <label>Email <input name="email" type="email" required autocomplete="username"></label>
+        <label>Mot de passe <input name="motDePasse" type="password" required autocomplete="current-password"></label>
+        <button>Se connecter</button>
+      </form>
+      <h2>Nouveau client</h2>
+      <form id="form-inscription">
+        <label>Nom <input name="nom" required maxlength="100" autocomplete="name"></label>
+        <label>Email <input name="email" type="email" required></label>
+        <label>Mot de passe (8 caractères minimum)
+          <input name="motDePasse" type="password" required minlength="8" autocomplete="new-password"></label>
+        <button>Créer mon compte</button>
+      </form>
+    </section>
+
+    <section id="espace" hidden></section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

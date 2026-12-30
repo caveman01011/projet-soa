@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee" version="6.0">
+  <!-- Publie le service SOAP sur /indemnisation (WSDL : /indemnisation?wsdl) -->
+  <servlet>
+    <servlet-name>IndemnisationEndpoint</servlet-name>
+    <servlet-class>tn.assurance.indemnisation.service.IndemnisationEndpoint</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>IndemnisationEndpoint</servlet-name>
+    <url-pattern>/indemnisation</url-pattern>
+  </servlet-mapping>
+</web-app>
